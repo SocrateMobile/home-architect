@@ -108,7 +108,9 @@ const OPENING_WIDTH_OPTIONS: readonly MeasureOption[] = [
   { value: 1.20, key: 'panel.opening_width.window' },
   { value: 1.40, key: 'panel.opening_width.double' },
   { value: 2.00, key: 'panel.opening_width.bay' },
-  { value: 2.40, key: 'panel.opening_width.large_bay' }
+  { value: 2.40, key: 'panel.opening_width.large_bay' },
+  { value: 3.00, key: 'panel.opening_width.garage_large' },
+  { value: 5.00, key: 'panel.opening_width.garage_double' }
 ];
 
 const CEILING_OPTIONS: readonly MeasureOption[] = [
@@ -447,6 +449,8 @@ export class HomeArchitectPanel extends LitElement {
       this.currentOpeningWidth = this.windowSashCount === 2 ? 1.40 : 0.90;
     } else if (tool === 'french_window') {
       this.currentOpeningWidth = 2.00;
+    } else if (tool === 'garage_door') {
+      this.currentOpeningWidth = 2.40;
     }
   }
 
@@ -2403,6 +2407,7 @@ export class HomeArchitectPanel extends LitElement {
       ? this.project.walls.find(w => w.id === selection.wallIds[0])
       : undefined;
     const hasDoor = selection.openingIds.some(id => this.project.openings.find(op => op.id === id)?.type === 'door');
+    const hasGarageDoor = selection.openingIds.some(id => this.project.openings.find(op => op.id === id)?.type === 'garage_door');
     const hasWindow = selection.openingIds.some(id => {
       const op = this.project.openings.find(o => o.id === id);
       return op && (op.type === 'window' || op.type === 'french_window');
@@ -2521,6 +2526,26 @@ export class HomeArchitectPanel extends LitElement {
             <div class="hud-options-group" role="group" aria-label=${localize('panel.hud.opening_width')}>
               <span class="hud-label">${localize('panel.hud.opening_width')}</span>
               ${[0.73, 0.83, 0.90, 1.20].map(w =>
+                option(this.currentOpeningWidth === w, formatLength(w), localize('panel.hud.opening_width_title'), () => this.updateSelectedOpeningsWidth(w))
+              )}
+            </div>
+          ` : nothing}
+
+          ${hasGarageDoor ? html`
+            <div class="hud-options-group" role="group" aria-labelledby="hud-garage-label">
+              <span class="hud-label" id="hud-garage-label">${localize('panel.hud.garage_door')}</span>
+              ${option(false, localize('panel.hud.garage_flip'), localize('panel.hud.garage_flip_title'), () => {
+                const newOpenings = mapChanged(this.project.openings, op =>
+                  this.selectedElements.openingIds.includes(op.id) && op.type === 'garage_door'
+                    ? { ...op, flipSide: !op.flipSide }
+                    : op
+                );
+                if (newOpenings) this.commitProject({ ...this.project, openings: newOpenings });
+              })}
+            </div>
+            <div class="hud-options-group" role="group" aria-label=${localize('panel.hud.opening_width')}>
+              <span class="hud-label">${localize('panel.hud.opening_width')}</span>
+              ${[2.40, 2.50, 3.00, 4.00, 5.00].map(w =>
                 option(this.currentOpeningWidth === w, formatLength(w), localize('panel.hud.opening_width_title'), () => this.updateSelectedOpeningsWidth(w))
               )}
             </div>
@@ -3002,7 +3027,7 @@ export class HomeArchitectPanel extends LitElement {
             ` : nothing}
 
             <!-- Largeur ouvrant contextuelle -->
-            ${this.activeTool === 'door' || this.activeTool === 'window' || this.activeTool === 'french_window' ? html`
+            ${this.activeTool === 'door' || this.activeTool === 'garage_door' || this.activeTool === 'window' || this.activeTool === 'french_window' ? html`
               <div class="control-group">
                 <label for="ctl-opening-width">${localize('panel.controls.width')}</label>
                 <select id="ctl-opening-width" aria-label=${localize('panel.controls.width_aria')} @change=${this.handleOpeningWidthChange}>

@@ -84,6 +84,8 @@ export interface LeafModel {
   swing: number;
   /** Translation (m) d'un panneau coulissant ouvert, dans la direction `angle`. */
   slide: number;
+  /** Translation verticale (m) vers le haut pour une porte de garage sectionnelle ouverte. */
+  lift?: number;
   parts: Prism[];
 }
 
@@ -368,6 +370,30 @@ function buildOpening(op: Opening, wall: Wall, fullHeight: number, shownHeight: 
           { pivot: toPlan(f, -half + fw, -offset / 2), angle: f.angle, swing: 0, slide: innerW - panel, parts },
           { pivot: toPlan(f, half - fw - panel, offset / 2), angle: f.angle, swing: 0, slide: 0, parts }
         );
+        break;
+      }
+      case 'garage_door': {
+        // Porte de garage sectionnelle (4 panneaux horizontaux) qui se relève verticalement à l'ouverture.
+        const totalH = innerTop - innerBottom;
+        const sections = 4;
+        const gap = 0.012;
+        const secH = Math.max(0.05, (totalH - gap * (sections - 1)) / sections);
+        const parts: Prism[] = [];
+        for (let i = 0; i < sections; i++) {
+          const zStart = innerBottom + i * (secH + gap);
+          const zEnd = Math.min(innerTop, zStart + secH);
+          const p = prism(rect(null, 0, -DOOR_LEAF / 2, innerW, DOOR_LEAF / 2), zStart, zEnd, 'door');
+          if (p) parts.push(p);
+        }
+        const leafY = side * Math.max(0, ht - FRAME_LIP - DOOR_LEAF / 2 - 0.005);
+        leaves.push({
+          pivot: toPlan(f, -(half - fw), leafY),
+          angle: f.angle,
+          swing: 0,
+          slide: 0,
+          lift: Math.max(0, totalH - 0.12),
+          parts,
+        });
         break;
       }
       default: {

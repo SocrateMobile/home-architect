@@ -206,7 +206,7 @@ export function poseLeaf(leaf: BuiltLeaf, t: number): void {
   const { model, pivot } = leaf;
   pivot.position.set(
     model.pivot.x + Math.cos(model.angle) * model.slide * t,
-    0,
+    (model.lift ?? 0) * t,
     model.pivot.y + Math.sin(model.angle) * model.slide * t
   );
   // rotation.y = −θ oriente l'axe X local selon l'angle θ du plan (repère y vers le bas).

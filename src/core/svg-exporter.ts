@@ -602,6 +602,18 @@ ${content}</svg>`;
           + `${pad}<rect x="${m(half - panel)}" y="${m(t / 4 - SIZE.slidingPanel / 2)}" width="${m(panel)}" height="${m(SIZE.slidingPanel)}" fill="${COLORS.accent}" />\n`;
         break;
       }
+      case 'garage_door': {
+        const trackDepth = Math.min(1.8, Math.max(0.9, w * 0.55));
+        const trackY = side * trackDepth;
+        const innerW = Math.max(0.1, w - 2 * SIZE.jamb);
+        out += jambs()
+          + frameRect
+          + `${pad}<rect x="${m(-half + SIZE.jamb)}" y="${m(-SIZE.slidingPanel)}" width="${m(innerW)}" height="${m(SIZE.slidingPanel * 2)}" fill="${COLORS.accent}" />\n`
+          + `${pad}<line x1="${m(-half + SIZE.jamb / 2)}" y1="0" x2="${m(-half + SIZE.jamb / 2)}" y2="${m(trackY)}" stroke="${COLORS.accent}" stroke-width="${m(SIZE.doorArc)}" stroke-dasharray="${m(SIZE.doorDash)} ${m(SIZE.doorDash)}" />\n`
+          + `${pad}<line x1="${m(half - SIZE.jamb / 2)}" y1="0" x2="${m(half - SIZE.jamb / 2)}" y2="${m(trackY)}" stroke="${COLORS.accent}" stroke-width="${m(SIZE.doorArc)}" stroke-dasharray="${m(SIZE.doorDash)} ${m(SIZE.doorDash)}" />\n`
+          + `${pad}<line x1="${m(-half + SIZE.jamb / 2)}" y1="${m(trackY)}" x2="${m(half - SIZE.jamb / 2)}" y2="${m(trackY)}" stroke="${COLORS.accent}" stroke-width="${m(SIZE.doorArc)}" stroke-dasharray="${m(SIZE.doorDash)} ${m(SIZE.doorDash)}" />\n`;
+        break;
+      }
       case 'french_window':
         out += frameRect
           + `${pad}<rect x="${m(-half)}" y="${m(-t / 4)}" width="${m(half)}" height="${m(SIZE.slidingPanel)}" fill="${COLORS.accent}" />\n`

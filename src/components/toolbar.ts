@@ -1505,6 +1505,17 @@ export class HomeArchitectToolbar extends LitElement {
           onClick: () => { this.activeSubmenu = 'none'; this.selectTool('french_window'); },
         })}
 
+        <!-- Outil Porte de garage -->
+        ${this.renderTool({
+          icon: '🚗',
+          label: localize('ui.toolbar.garage_door'),
+          title: this.withShortcut(localize('ui.toolbar.garage_door'), 'garage_door'),
+          pressed: this.activeTool === 'garage_door',
+          shortcut: TOOL_SHORTCUTS.garage_door,
+          disabled: ro,
+          onClick: () => { this.activeSubmenu = 'none'; this.selectTool('garage_door'); },
+        })}
+
         <div class="divider" role="separator"></div>
 
         <!-- Import de plan de fond & vectorisation -->

@@ -101,6 +101,31 @@ export function openingPrimitives(
       );
       break;
     }
+    case 'garage_door': {
+      const trackDepth = Math.min(1.8, Math.max(0.9, w * 0.55));
+      const trackY = side * trackDepth;
+      const openState = isOpen === true || (cover?.open === true && (cover.position === null || cover.position >= 95));
+      out.push(
+        ...jambs(),
+        // Rails de guidage au plafond (pointillés côté intérieur)
+        { kind: 'line', role: 'swing', x1: -half + JAMB / 2, y1: 0, x2: -half + JAMB / 2, y2: trackY },
+        { kind: 'line', role: 'swing', x1: half - JAMB / 2, y1: 0, x2: half - JAMB / 2, y2: trackY },
+        { kind: 'line', role: 'swing', x1: -half + JAMB / 2, y1: trackY, x2: half - JAMB / 2, y2: trackY }
+      );
+      if (openState) {
+        // Tablier relevé en position ouverte au fond des rails
+        const panelY = side > 0 ? trackY - PANEL * 2 : trackY;
+        out.push({ kind: 'rect', role: 'panel', x: -half + JAMB, y: panelY, w: Math.max(0.1, w - 2 * JAMB), h: PANEL * 2 });
+      } else {
+        // Tablier sectionnel fermé dans la baie
+        out.push(
+          frame,
+          { kind: 'rect', role: 'panel', x: -half + JAMB, y: -PANEL, w: Math.max(0.1, w - 2 * JAMB), h: PANEL * 2 },
+          { kind: 'line', role: 'sash', x1: -half + JAMB, y1: 0, x2: half - JAMB, y2: 0 }
+        );
+      }
+      break;
+    }
     case 'french_window':
       if (isOpen === true) {
         out.push(frame, ...leaf(-half, 1, half), ...leaf(half, -1, half));
@@ -170,6 +195,7 @@ export function openingVerticalRange(op: Pick<Opening, 'type' | 'height'>, wallH
       return [sill, top(sill + (height ?? 1.25))];
     }
     case 'french_window':
+    case 'garage_door':
       return [0, top(height ?? 2.15)];
     default:
       return [0, top(height ?? 2.04)];

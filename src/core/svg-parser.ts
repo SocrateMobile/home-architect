@@ -2863,7 +2863,7 @@ function emptyStats(): SvgParseStats {
   return { wallCount: 0, doorCount: 0, windowCount: 0, roomCount: 0, textLabelCount: 0, ignoredMeasurementLinesCount: 0 };
 }
 
-const DOOR_TYPES: ReadonlySet<OpeningType> = new Set<OpeningType>(['door', 'double_door', 'sliding_door']);
+const DOOR_TYPES: ReadonlySet<OpeningType> = new Set<OpeningType>(['door', 'double_door', 'sliding_door', 'garage_door']);
 
 function countStats(walls: Wall[], openings: Opening[], rooms: DetectedRoom[], useLabels: boolean, measurementLines: number): SvgParseStats {
   const doors = openings.filter(op => DOOR_TYPES.has(op.type)).length;

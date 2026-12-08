@@ -26,7 +26,7 @@ export interface Wall {
 }
 
 /** Types d'ouvertures connus (liste d'exécution utilisée pour valider les projets chargés). */
-export const OPENING_TYPES = ['door', 'double_door', 'sliding_door', 'window', 'french_window'] as const;
+export const OPENING_TYPES = ['door', 'double_door', 'sliding_door', 'garage_door', 'window', 'french_window'] as const;
 export type OpeningType = typeof OPENING_TYPES[number];
 
 export interface Opening {
@@ -228,6 +228,7 @@ export type ActiveTool =
   | 'room'       // Pièce polygonale (clic par sommet, double-clic / clic sur le 1er sommet pour fermer)
   | 'rect_room'  // Pièce rectangulaire par glisser
   | 'door'
+  | 'garage_door'
   | 'window'
   | 'french_window'
   | 'calibrate'

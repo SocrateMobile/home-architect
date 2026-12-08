@@ -1236,6 +1236,7 @@ export class HomeArchitectCanvas extends LitElement {
         break;
       }
       case 'door':
+      case 'garage_door':
       case 'window':
       case 'french_window':
         this.clearPreview();
@@ -1260,6 +1261,7 @@ export class HomeArchitectCanvas extends LitElement {
   private currentOpeningType(): OpeningType | null {
     switch (this.activeTool) {
       case 'door': return 'door';
+      case 'garage_door': return 'garage_door';
       case 'window': return 'window';
       case 'french_window': return 'french_window';
       default: return null;
@@ -1270,7 +1272,9 @@ export class HomeArchitectCanvas extends LitElement {
   private requestedOpeningWidth(type: OpeningType): number {
     const defaultW = type === 'door'
       ? 0.90
-      : (type === 'french_window' ? 2.00 : (this.windowSashCount === 2 ? 1.40 : 0.90));
+      : type === 'garage_door'
+        ? 2.40
+        : (type === 'french_window' ? 2.00 : (this.windowSashCount === 2 ? 1.40 : 0.90));
     return this.currentOpeningWidth || defaultW;
   }
 
@@ -1309,6 +1313,7 @@ export class HomeArchitectCanvas extends LitElement {
         this.tapRoomVertex(world, free);
         break;
       case 'door':
+      case 'garage_door':
       case 'window':
       case 'french_window':
         this.tapOpening(world);

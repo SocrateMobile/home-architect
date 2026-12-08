@@ -116,7 +116,7 @@ const PREVIEW_MAX_ITEMS = 4000;
 /** Formes écartées citées nommément sous l'aperçu. */
 const IGNORED_ROOMS_SHOWN = 6;
 const RASTER_EXTENSION_RE = /\.(png|jpe?g|jfif|webp|gif|bmp|avif|heic|heif)$/;
-const DOOR_TYPES = new Set(['door', 'double_door', 'sliding_door']);
+const DOOR_TYPES = new Set(['door', 'double_door', 'sliding_door', 'garage_door']);
 /** Éléments atteignables au clavier (piège de focus de la modale). */
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
