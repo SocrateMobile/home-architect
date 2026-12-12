@@ -7,7 +7,7 @@ from homeassistant.const import Platform
 DOMAIN = "home_architect"
 NAME = "Home Architect"
 
-VERSION = "3.3.1"
+VERSION = "3.3.2"
 
 PLATFORMS: list[Platform] = [Platform.SWITCH]
 
