@@ -2,12 +2,14 @@ import json
 import os
 from datetime import timedelta
 
+from homeassistant.const import Platform
+
 DOMAIN = "home_architect"
 NAME = "Home Architect"
 
-VERSION = "3.3.0"
+VERSION = "3.3.1"
 
-PLATFORMS: list[str] = []
+PLATFORMS: list[Platform] = [Platform.SWITCH]
 
 # Stockage (.storage/home_architect.projects)
 STORAGE_VERSION = 2

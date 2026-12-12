@@ -78,5 +78,19 @@ def async_unregister_panel(hass: HomeAssistant, entry: HomeArchitectConfigEntry)
     runtime = entry.runtime_data
     if runtime.panel_update_badge is None:
         return
-    frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    try:
+        frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    except Exception:
+        pass
     runtime.panel_update_badge = None
+
+
+@callback
+def async_sync_panel(
+    hass: HomeAssistant, entry: HomeArchitectConfigEntry, update_available: bool = False
+) -> None:
+    """Synchronise l'état du panneau latéral avec les options de l'entrée."""
+    if panel_enabled(entry):
+        async_register_panel(hass, entry, update_available)
+    else:
+        async_unregister_panel(hass, entry)

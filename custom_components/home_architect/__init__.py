@@ -13,7 +13,12 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import DATA_ENTRY_ID, DATA_STORAGE, DOMAIN, FRONTEND_URL_PATH, PLATFORMS
 from .http import async_register_views
-from .panel import async_register_panel, async_unregister_panel, card_module_url
+from .panel import (
+    async_register_panel,
+    async_sync_panel,
+    async_unregister_panel,
+    card_module_url,
+)
 from .runtime import HomeArchitectConfigEntry, HomeArchitectRuntimeData
 from .storage import HomeArchitectStorage
 from .websocket import async_register_websocket_commands
@@ -54,20 +59,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: HomeArchitectConfigEntry
         )
 
     entry.runtime_data = HomeArchitectRuntimeData()
-    async_register_panel(hass, entry, update_available=False)
+    async_sync_panel(hass, entry, update_available=False)
 
     domain_data[DATA_ENTRY_ID] = entry.entry_id
     frontend.add_extra_js_url(hass, card_module_url())
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HomeArchitectConfigEntry) -> bool:
     """Unload a config entry (le stockage global et les routes restent en place)."""
-    async_unregister_panel(hass, entry)
-    frontend.remove_extra_js_url(hass, card_module_url())
-    hass.data[DOMAIN][DATA_ENTRY_ID] = None
-    return True
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unload_ok:
+        async_unregister_panel(hass, entry)
+        frontend.remove_extra_js_url(hass, card_module_url())
+        hass.data[DOMAIN][DATA_ENTRY_ID] = None
+    return unload_ok
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
