@@ -1101,7 +1101,7 @@ export function renderFurnitureSymbol(item: FurnitureSymbolSource, opts: Furnitu
     return svg`
       <g class="furniture-symbol furniture-custom-svg">
         ${opts.selected ? svg`<rect x=${n(-w * k / 2)} y=${n(-l * k / 2)} width=${n(w * k)} height=${n(l * k)}
-          style=${`fill: ${themed(SYMBOL_COLORS['selected-fill'])}; stroke: ${themed(SYMBOL_COLORS['selected-stroke'])}`}
+          style=${`fill: ${themed(SYMBOL_COLORS['selected-fill'])}; stroke: ${themed(SYMBOL_COLORS.selected)}`}
           stroke-width=${DEFAULT_STROKE_WIDTH} />` : nothing}
         <g transform=${transform}>${unsafeSVG(customSvg.markup)}</g>
       </g>

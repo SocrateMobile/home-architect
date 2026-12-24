@@ -1365,7 +1365,7 @@ export class HomeArchitectEntityDrawer extends LitElement {
     }
   }
 
-  private customPreviewPpm(item: CustomFurnitureTemplate): number {
+  private customPreviewPpm(item: Pick<CustomFurnitureTemplate, 'width' | 'length'>): number {
     const halfWidth = Math.max(item.width / 2, 0.01);
     const halfLength = Math.max(item.length / 2, 0.01);
     return Math.min(
@@ -1590,8 +1590,8 @@ export class HomeArchitectEntityDrawer extends LitElement {
                 aria-hidden="true"
               >${renderFurnitureSymbol(
                 entry.isCustom
-                  ? { type: item.type, width: item.width, length: item.length, customSvg: item.customSvg }
-                  : { type: item.type },
+                  ? { type: entry.tpl.type, width: entry.tpl.width, length: entry.tpl.length, customSvg: entry.tpl.customSvg }
+                  : { type: entry.tpl.type },
                 { pixelsPerMeter: ppm }
               )}</svg>
               <span class="furniture-card-name">${name}</span>
