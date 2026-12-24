@@ -1,9 +1,7 @@
 import { css, nothing, svg, unsafeCSS, SVGTemplateResult } from 'lit';
-import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { localize } from '../i18n';
 import { geometryTranslations } from '../i18n/locales/geometry';
 import { CustomFurnitureSvg, FURNITURE_CATEGORIES, FurnitureCategory, FurnitureItem } from './types';
-import { findCustomFurnitureTemplate } from './furniture-library';
 
 /**
  * Catalogue de mobilier. Chaque symbole est décrit par des primitives en MÈTRES dans le repère
@@ -882,7 +880,7 @@ function isDefaultFurnitureName(template: FurnitureTemplateDefinition, name: str
  */
 export function furnitureDisplayName(item: Pick<FurnitureItem, 'type' | 'name'>): string {
   const template = findFurnitureTemplate(item.type);
-  if (!template) return item.name || findCustomFurnitureTemplate(item.type)?.name || item.type;
+  if (!template) return item.name || item.type;
   return !item.name || isDefaultFurnitureName(template, item.name) ? furnitureTemplateName(template.type) : item.name;
 }
 
@@ -1064,24 +1062,12 @@ function shapeTemplate(s: SymbolShape, k: number, sym: ResolvedSymbol): SVGTempl
   }
 }
 
-function n4(v: number): number {
-  const r = Math.round(v * 10000) / 10000;
-  return r === 0 ? 0 : r;
-}
-
 function customSvgTransform(customSvg: CustomFurnitureSvg, w: number, l: number, k: number): string {
   const vb = customSvg.viewBox;
-  const targetW = w * k;
-  const targetH = l * k;
-  const sx = targetW / vb.width;
-  const sy = targetH / vb.height;
-  const tx = -targetW / 2 - vb.minX * sx;
-  const ty = -targetH / 2 - vb.minY * sy;
-  return `translate(${n4(tx)}, ${n4(ty)}) scale(${n4(sx)}, ${n4(sy)})`;
-}
-
-function resolveCustomSvg(item: FurnitureSymbolSource): CustomFurnitureSvg | undefined {
-  return item.customSvg ?? findCustomFurnitureTemplate(item.type)?.customSvg;
+  const r = (v: number) => Math.round(v * 1e4) / 1e4 || 0;
+  const sx = (w * k) / vb.width;
+  const sy = (l * k) / vb.height;
+  return `translate(${r((-w * k) / 2 - vb.minX * sx)}, ${r((-l * k) / 2 - vb.minY * sy)}) scale(${r(sx)}, ${r(sy)})`;
 }
 
 /**
@@ -1091,19 +1077,19 @@ function resolveCustomSvg(item: FurnitureSymbolSource): CustomFurnitureSvg | und
  * Un type inconnu du catalogue est dessiné comme un rectangle avec son icône.
  */
 export function renderFurnitureSymbol(item: FurnitureSymbolSource, opts: FurnitureSymbolOptions): SVGTemplateResult {
-  const customSvg = resolveCustomSvg(item);
+  const customSvg = item.customSvg;
   if (customSvg) {
-    const customTpl = findCustomFurnitureTemplate(item.type);
-    const w = positive(item.width) ?? customTpl?.width ?? 1;
-    const l = positive(item.length) ?? customTpl?.length ?? 1;
+    const w = positive(item.width) ?? 1;
+    const l = positive(item.length) ?? 1;
     const k = positive(opts.pixelsPerMeter) ?? 1;
-    const transform = customSvgTransform(customSvg, w, l, k);
+    const vb = customSvg.viewBox;
+    const href = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.minX} ${vb.minY} ${vb.width} ${vb.height}">${customSvg.markup}</svg>`)}`;
     return svg`
       <g class="furniture-symbol furniture-custom-svg">
         ${opts.selected ? svg`<rect x=${n(-w * k / 2)} y=${n(-l * k / 2)} width=${n(w * k)} height=${n(l * k)}
           style=${`fill: ${themed(SYMBOL_COLORS['selected-fill'])}; stroke: ${themed(SYMBOL_COLORS.selected)}`}
           stroke-width=${DEFAULT_STROKE_WIDTH} />` : nothing}
-        <g transform=${transform}>${unsafeSVG(customSvg.markup)}</g>
+        <image x=${n(-w * k / 2)} y=${n(-l * k / 2)} width=${n(w * k)} height=${n(l * k)} preserveAspectRatio="none" href=${href} />
       </g>
     `;
   }
@@ -1136,11 +1122,10 @@ function escapeXml(value: string): string {
  * `pixelsPerMeter` = échelle du SVG exporté. Toutes les valeurs textuelles sont échappées.
  */
 export function furnitureSymbolMarkup(item: FurnitureSymbolSource, opts: FurnitureSymbolOptions): string {
-  const customSvg = resolveCustomSvg(item);
+  const customSvg = item.customSvg;
   if (customSvg) {
-    const customTpl = findCustomFurnitureTemplate(item.type);
-    const w = positive(item.width) ?? customTpl?.width ?? 1;
-    const l = positive(item.length) ?? customTpl?.length ?? 1;
+    const w = positive(item.width) ?? 1;
+    const l = positive(item.length) ?? 1;
     const k = positive(opts.pixelsPerMeter) ?? 1;
     const transform = customSvgTransform(customSvg, w, l, k);
     return `<g class="furniture-symbol furniture-custom-svg"><g transform="${escapeXml(transform)}">${customSvg.markup}</g></g>`;

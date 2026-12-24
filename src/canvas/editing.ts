@@ -1,11 +1,10 @@
 import {
-  EntityBinding, FurnitureItem, HomeArchitectProject, Opening, Point, Room, SelectedElements, Wall
+  CustomFurnitureTemplate, EntityBinding, FurnitureItem, HomeArchitectProject, Opening, Point, Room, SelectedElements, Wall
 } from '../core/types';
 import { PolygonUtils } from '../core/polygon';
 import { SnappingEngine } from '../core/snapping';
 import { entityDomain, generateElementId } from '../core/project-model';
 import { findFurnitureTemplate } from '../core/furniture-catalog';
-import { findCustomFurnitureTemplate } from '../core/furniture-library';
 import type { DrawerItemPayload } from '../components/entity-drawer';
 
 /**
@@ -411,8 +410,12 @@ export function parseDrawerPayload(raw: unknown): DrawerItemPayload | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const data = raw as Record<string, unknown>;
   if (data.kind === 'furniture') {
-    return typeof data.furnitureType === 'string' && (findFurnitureTemplate(data.furnitureType) || findCustomFurnitureTemplate(data.furnitureType))
-      ? { kind: 'furniture', furnitureType: data.furnitureType }
+    if (typeof data.furnitureType !== 'string') return null;
+    if (findFurnitureTemplate(data.furnitureType)) return { kind: 'furniture', furnitureType: data.furnitureType };
+    const ct = data.customTemplate as CustomFurnitureTemplate | undefined;
+    return ct && typeof ct === 'object' && typeof ct.type === 'string' && typeof ct.name === 'string'
+      && typeof ct.width === 'number' && typeof ct.length === 'number' && ct.customSvg
+      ? { kind: 'furniture', furnitureType: data.furnitureType, customTemplate: ct }
       : null;
   }
   if (data.kind === 'entity' && isValidEntityId(data.entityId)) {
@@ -431,11 +434,16 @@ export function createBinding(entityId: string, position: Point, rooms: Room[]):
 }
 
 /** Nouveau meuble du catalogue (intégré ou personnalisé SVG), centré sur `position`, ou null si inconnu. */
-export function createFurniture(type: string, position: Point, rooms: Room[]): FurnitureItem | null {
+export function createFurniture(
+  type: string,
+  position: Point,
+  rooms: Room[],
+  customTemplate?: CustomFurnitureTemplate
+): FurnitureItem | null {
   const template = findFurnitureTemplate(type);
-  const customTemplate = template ? undefined : findCustomFurnitureTemplate(type);
-  if (!template && !customTemplate) return null;
-  const source = template ?? customTemplate!;
+  const custom = template ? undefined : customTemplate;
+  if (!template && !custom) return null;
+  const source = template ?? custom!;
   const point = round3(position);
   const item: FurnitureItem = {
     id: generateElementId('furn'),
@@ -449,7 +457,7 @@ export function createFurniture(type: string, position: Point, rooms: Room[]): F
     icon: source.icon ?? '🧩'
   };
   if (source.defaultColor) item.color = source.defaultColor;
-  if (customTemplate) item.customSvg = customTemplate.customSvg;
+  if (custom) item.customSvg = custom.customSvg;
   const room = PolygonUtils.findRoomContainingPoint(point, rooms);
   if (room) item.roomId = room.id;
   return item;

@@ -1964,7 +1964,7 @@ export class HomeArchitectPanel extends LitElement {
   }
 
   private placementLabel(payload: DrawerItemPayload): string {
-    if (payload.kind === 'furniture') return furnitureDisplayName({ type: payload.furnitureType, name: '' });
+    if (payload.kind === 'furniture') return payload.customTemplate?.name || furnitureDisplayName({ type: payload.furnitureType, name: '' });
     return bindingDisplayName({ entityId: payload.entityId }, this.hass?.states);
   }
 

@@ -71,9 +71,10 @@ describe('SVG Furniture Importer & Custom Library', () => {
 
     expect(getCustomFurnitureLibrary()).toHaveLength(1);
     expect(findCustomFurnitureTemplate(tpl.type)?.name).toBe('Pouf Rond');
-    expect(parseDrawerPayload({ kind: 'furniture', furnitureType: tpl.type })).toEqual({
+    expect(parseDrawerPayload({ kind: 'furniture', furnitureType: tpl.type, customTemplate: tpl })).toEqual({
       kind: 'furniture',
-      furnitureType: tpl.type
+      furnitureType: tpl.type,
+      customTemplate: tpl
     });
 
     const json = serializeFurnitureLibraryJson(getCustomFurnitureLibrary(), 'Test Lib');
@@ -99,7 +100,7 @@ describe('SVG Furniture Importer & Custom Library', () => {
       customSvg: parsed.customSvg
     });
 
-    const item = createFurniture(tpl.type, { x: 2, y: 3 }, []);
+    const item = createFurniture(tpl.type, { x: 2, y: 3 }, [], tpl);
     expect(item).not.toBeNull();
     expect(item!.customSvg).toEqual(parsed.customSvg);
 

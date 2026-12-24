@@ -2000,7 +2000,7 @@ export class HomeArchitectCanvas extends LitElement {
    */
   private placeDrawerItem(payload: DrawerItemPayload, world: Point): boolean {
     if (payload.kind === 'furniture') {
-      const item = createFurniture(payload.furnitureType, world, this.project.rooms);
+      const item = createFurniture(payload.furnitureType, world, this.project.rooms, payload.customTemplate);
       if (!item) {
         this.flashHint('Meuble inconnu du catalogue.');
         return false;

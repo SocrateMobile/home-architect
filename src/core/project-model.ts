@@ -8,7 +8,6 @@ import {
 } from './types';
 import { PolygonUtils } from './polygon';
 import { canonicalFurnitureName, findFurnitureTemplate } from './furniture-catalog';
-import { sanitizeCustomFurnitureSvg } from './furniture-svg-importer';
 import { getLevel, isKnownLevel } from './levels';
 import { localize } from '../i18n';
 import '../i18n/locales/levels';
@@ -503,6 +502,21 @@ function normalizeBindings(list: unknown, legacySchema: boolean): EntityBinding[
   return bindings;
 }
 
+const UNSAFE_SVG_MARKUP = /<(?:script|foreignObject|iframe|object|embed|style|image|use)\b|\bon[a-z]+\s*=|(?:javascript:|vbscript:|url\s*\()/i;
+
+function normalizeCustomSvg(raw: unknown): FurnitureItem['customSvg'] {
+  if (!isRecord(raw) || !isRecord(raw.viewBox) || typeof raw.markup !== 'string') return undefined;
+  if (raw.markup.length === 0 || raw.markup.length > 64 * 1024 || UNSAFE_SVG_MARKUP.test(raw.markup)) return undefined;
+  const minX = toFinite(raw.viewBox.minX);
+  const minY = toFinite(raw.viewBox.minY);
+  const width = toFinite(raw.viewBox.width);
+  const height = toFinite(raw.viewBox.height);
+  if (minX === undefined || minY === undefined || width === undefined || height === undefined || width <= 0 || height <= 0) {
+    return undefined;
+  }
+  return { viewBox: { minX, minY, width, height }, markup: raw.markup };
+}
+
 function normalizeFurniture(list: unknown): FurnitureItem[] {
   const used = new Set<string>();
   const items: FurnitureItem[] = [];
@@ -531,7 +545,7 @@ function normalizeFurniture(list: unknown): FurnitureItem[] {
     const color = safeColor(f.color);
     const material = oneOf<FurnitureMaterial>(f.material, FURNITURE_MATERIALS);
     const icon = shortIcon(f.icon);
-    const customSvg = sanitizeCustomFurnitureSvg(f.customSvg);
+    const customSvg = normalizeCustomSvg(f.customSvg);
     if (roomId) item.roomId = roomId;
     if (color) item.color = color;
     if (material && material !== 'default') item.material = material;

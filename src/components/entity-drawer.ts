@@ -29,7 +29,7 @@ import { applyColorScheme, uiThemeStyles } from '../styles/theme.styles';
  */
 export type DrawerItemPayload =
   | { kind: 'entity'; entityId: string; domain: string }
-  | { kind: 'furniture'; furnitureType: string };
+  | { kind: 'furniture'; furnitureType: string; customTemplate?: CustomFurnitureTemplate };
 
 /** Entité indexée pour la recherche (recalculée seulement si l'ensemble des entités ou leurs noms changent). */
 interface EntityRow {
@@ -1547,7 +1547,9 @@ export class HomeArchitectEntityDrawer extends LitElement {
           <div class="empty-message" role="status" style="grid-column: 1 / -1;">${localize('ui.drawer.no_furniture')}</div>
         ` : items.map(entry => {
           const item = entry.tpl;
-          const payload: DrawerItemPayload = { kind: 'furniture', furnitureType: item.type };
+          const payload: DrawerItemPayload = entry.isCustom
+            ? { kind: 'furniture', furnitureType: item.type, customTemplate: entry.tpl }
+            : { kind: 'furniture', furnitureType: item.type };
           const name = entry.isCustom ? item.name : furnitureTemplateName(item.type);
           const fmt = (v: number) => formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           const dimensions = localize('ui.drawer.dimensions', { width: fmt(item.width), length: fmt(item.length) });
