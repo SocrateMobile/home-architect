@@ -1,7 +1,9 @@
 import { css, nothing, svg, unsafeCSS, SVGTemplateResult } from 'lit';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { localize } from '../i18n';
 import { geometryTranslations } from '../i18n/locales/geometry';
-import { FURNITURE_CATEGORIES, FurnitureCategory, FurnitureItem } from './types';
+import { CustomFurnitureSvg, FURNITURE_CATEGORIES, FurnitureCategory, FurnitureItem } from './types';
+import { findCustomFurnitureTemplate } from './furniture-library';
 
 /**
  * Catalogue de mobilier. Chaque symbole est décrit par des primitives en MÈTRES dans le repère
@@ -82,7 +84,7 @@ export interface FurnitureCatalogTemplate extends FurnitureTemplateDefinition {
 }
 
 /** Données d'un meuble nécessaires au rendu de son symbole. */
-export type FurnitureSymbolSource = Pick<FurnitureItem, 'type'> & Partial<Pick<FurnitureItem, 'width' | 'length' | 'color' | 'icon'>>;
+export type FurnitureSymbolSource = Pick<FurnitureItem, 'type'> & Partial<Pick<FurnitureItem, 'width' | 'length' | 'color' | 'icon' | 'customSvg'>>;
 
 export interface FurnitureSymbolOptions {
   /** Échelle de rendu : unités SVG par mètre (pixels écran = pixelsPerMeter × zoom pour le canevas). */
@@ -880,7 +882,7 @@ function isDefaultFurnitureName(template: FurnitureTemplateDefinition, name: str
  */
 export function furnitureDisplayName(item: Pick<FurnitureItem, 'type' | 'name'>): string {
   const template = findFurnitureTemplate(item.type);
-  if (!template) return item.name || item.type;
+  if (!template) return item.name || findCustomFurnitureTemplate(item.type)?.name || item.type;
   return !item.name || isDefaultFurnitureName(template, item.name) ? furnitureTemplateName(template.type) : item.name;
 }
 
@@ -1062,6 +1064,26 @@ function shapeTemplate(s: SymbolShape, k: number, sym: ResolvedSymbol): SVGTempl
   }
 }
 
+function n4(v: number): number {
+  const r = Math.round(v * 10000) / 10000;
+  return r === 0 ? 0 : r;
+}
+
+function customSvgTransform(customSvg: CustomFurnitureSvg, w: number, l: number, k: number): string {
+  const vb = customSvg.viewBox;
+  const targetW = w * k;
+  const targetH = l * k;
+  const sx = targetW / vb.width;
+  const sy = targetH / vb.height;
+  const tx = -targetW / 2 - vb.minX * sx;
+  const ty = -targetH / 2 - vb.minY * sy;
+  return `translate(${n4(tx)}, ${n4(ty)}) scale(${n4(sx)}, ${n4(sy)})`;
+}
+
+function resolveCustomSvg(item: FurnitureSymbolSource): CustomFurnitureSvg | undefined {
+  return item.customSvg ?? findCustomFurnitureTemplate(item.type)?.customSvg;
+}
+
 /**
  * Symbole d'un meuble pour le canevas et la carte (Lit), centré sur l'origine : l'appelant le place
  * avec `translate(x, y) rotate(rotation)`. `pixelsPerMeter` = échelle d'affichage (ppm × zoom).
@@ -1069,6 +1091,22 @@ function shapeTemplate(s: SymbolShape, k: number, sym: ResolvedSymbol): SVGTempl
  * Un type inconnu du catalogue est dessiné comme un rectangle avec son icône.
  */
 export function renderFurnitureSymbol(item: FurnitureSymbolSource, opts: FurnitureSymbolOptions): SVGTemplateResult {
+  const customSvg = resolveCustomSvg(item);
+  if (customSvg) {
+    const customTpl = findCustomFurnitureTemplate(item.type);
+    const w = positive(item.width) ?? customTpl?.width ?? 1;
+    const l = positive(item.length) ?? customTpl?.length ?? 1;
+    const k = positive(opts.pixelsPerMeter) ?? 1;
+    const transform = customSvgTransform(customSvg, w, l, k);
+    return svg`
+      <g class="furniture-symbol furniture-custom-svg">
+        ${opts.selected ? svg`<rect x=${n(-w * k / 2)} y=${n(-l * k / 2)} width=${n(w * k)} height=${n(l * k)}
+          style=${`fill: ${themed(SYMBOL_COLORS['selected-fill'])}; stroke: ${themed(SYMBOL_COLORS['selected-stroke'])}`}
+          stroke-width=${DEFAULT_STROKE_WIDTH} />` : nothing}
+        <g transform=${transform}>${unsafeSVG(customSvg.markup)}</g>
+      </g>
+    `;
+  }
   const { sym, k } = resolveItemSymbol(item, opts);
   return symbolTemplate(sym, k);
 }
@@ -1098,6 +1136,15 @@ function escapeXml(value: string): string {
  * `pixelsPerMeter` = échelle du SVG exporté. Toutes les valeurs textuelles sont échappées.
  */
 export function furnitureSymbolMarkup(item: FurnitureSymbolSource, opts: FurnitureSymbolOptions): string {
+  const customSvg = resolveCustomSvg(item);
+  if (customSvg) {
+    const customTpl = findCustomFurnitureTemplate(item.type);
+    const w = positive(item.width) ?? customTpl?.width ?? 1;
+    const l = positive(item.length) ?? customTpl?.length ?? 1;
+    const k = positive(opts.pixelsPerMeter) ?? 1;
+    const transform = customSvgTransform(customSvg, w, l, k);
+    return `<g class="furniture-symbol furniture-custom-svg"><g transform="${escapeXml(transform)}">${customSvg.markup}</g></g>`;
+  }
   const { sym, k } = resolveItemSymbol(item, opts);
   const attr = (pairs: Array<[string, string | number]>) =>
     pairs.map(([name, value]) => `${name}="${escapeXml(String(value))}"`).join(' ');

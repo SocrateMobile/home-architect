@@ -278,6 +278,31 @@ export type FurnitureCategory = typeof FURNITURE_CATEGORIES[number];
 export const FURNITURE_MATERIALS = ['default', 'oak', 'walnut', 'fabric', 'leather', 'metal', 'glass', 'ceramic'] as const;
 export type FurnitureMaterial = typeof FURNITURE_MATERIALS[number];
 
+export interface CustomFurnitureSvgBox {
+  minX: number;
+  minY: number;
+  width: number;
+  height: number;
+}
+
+/** Symbole vectoriel SVG importé pour un meuble personnalisé (sanitisé, sans scripts). */
+export interface CustomFurnitureSvg {
+  viewBox: CustomFurnitureSvgBox;
+  markup: string;
+}
+
+/** Modèle de meuble personnalisé enregistré dans la bibliothèque utilisateur. */
+export interface CustomFurnitureTemplate {
+  type: string;
+  name: string;
+  category: FurnitureCategory;
+  width: number;   // in meters
+  length: number;  // in meters
+  icon?: string;
+  defaultColor?: string;
+  customSvg: CustomFurnitureSvg;
+}
+
 export interface FurnitureItem {
   id: string;
   type: string;
@@ -291,6 +316,7 @@ export interface FurnitureItem {
   color?: string;
   material?: FurnitureMaterial;
   icon?: string;
+  customSvg?: CustomFurnitureSvg;
 }
 
 export interface SmartGuide {

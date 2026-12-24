@@ -8,6 +8,7 @@ import {
 } from './types';
 import { PolygonUtils } from './polygon';
 import { canonicalFurnitureName, findFurnitureTemplate } from './furniture-catalog';
+import { sanitizeCustomFurnitureSvg } from './furniture-svg-importer';
 import { getLevel, isKnownLevel } from './levels';
 import { localize } from '../i18n';
 import '../i18n/locales/levels';
@@ -530,10 +531,12 @@ function normalizeFurniture(list: unknown): FurnitureItem[] {
     const color = safeColor(f.color);
     const material = oneOf<FurnitureMaterial>(f.material, FURNITURE_MATERIALS);
     const icon = shortIcon(f.icon);
+    const customSvg = sanitizeCustomFurnitureSvg(f.customSvg);
     if (roomId) item.roomId = roomId;
     if (color) item.color = color;
     if (material && material !== 'default') item.material = material;
     if (icon) item.icon = icon;
+    if (customSvg) item.customSvg = customSvg;
     items.push(item);
   }
   return items;

@@ -1,4 +1,4 @@
-export const VERSION = '3.3.2';
+export const VERSION = '3.4.0';
 
 /**
  * Registre des bundles frontend chargés dans la page (constat F106).

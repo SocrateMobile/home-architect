@@ -5,6 +5,7 @@ import { PolygonUtils } from '../core/polygon';
 import { SnappingEngine } from '../core/snapping';
 import { entityDomain, generateElementId } from '../core/project-model';
 import { findFurnitureTemplate } from '../core/furniture-catalog';
+import { findCustomFurnitureTemplate } from '../core/furniture-library';
 import type { DrawerItemPayload } from '../components/entity-drawer';
 
 /**
@@ -410,7 +411,7 @@ export function parseDrawerPayload(raw: unknown): DrawerItemPayload | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const data = raw as Record<string, unknown>;
   if (data.kind === 'furniture') {
-    return typeof data.furnitureType === 'string' && findFurnitureTemplate(data.furnitureType)
+    return typeof data.furnitureType === 'string' && (findFurnitureTemplate(data.furnitureType) || findCustomFurnitureTemplate(data.furnitureType))
       ? { kind: 'furniture', furnitureType: data.furnitureType }
       : null;
   }
@@ -429,23 +430,26 @@ export function createBinding(entityId: string, position: Point, rooms: Room[]):
   return binding;
 }
 
-/** Nouveau meuble du catalogue, centré sur `position`, ou null si le modèle est inconnu. */
+/** Nouveau meuble du catalogue (intégré ou personnalisé SVG), centré sur `position`, ou null si inconnu. */
 export function createFurniture(type: string, position: Point, rooms: Room[]): FurnitureItem | null {
   const template = findFurnitureTemplate(type);
-  if (!template) return null;
+  const customTemplate = template ? undefined : findCustomFurnitureTemplate(type);
+  if (!template && !customTemplate) return null;
+  const source = template ?? customTemplate!;
   const point = round3(position);
   const item: FurnitureItem = {
     id: generateElementId('furn'),
-    type: template.type,
-    name: template.name,
-    category: template.category,
+    type: source.type,
+    name: source.name,
+    category: source.category,
     position: point,
-    width: template.width,
-    length: template.length,
+    width: source.width,
+    length: source.length,
     rotation: 0,
-    icon: template.icon
+    icon: source.icon ?? '🧩'
   };
-  if (template.defaultColor) item.color = template.defaultColor;
+  if (source.defaultColor) item.color = source.defaultColor;
+  if (customTemplate) item.customSvg = customTemplate.customSvg;
   const room = PolygonUtils.findRoomContainingPoint(point, rooms);
   if (room) item.roomId = room.id;
   return item;

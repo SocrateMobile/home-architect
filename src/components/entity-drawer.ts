@@ -7,7 +7,16 @@ import {
   FURNITURE_CATALOG, FURNITURE_CATEGORY_LABELS, FURNITURE_FILTER_CATEGORIES, FurnitureCatalogTemplate,
   furnitureBounds, furnitureTemplateName, renderFurnitureSymbol
 } from '../core/furniture-catalog';
+import {
+  addCustomFurnitureTemplate, getCustomFurnitureLibrary, importCustomFurnitureTemplates,
+  removeCustomFurnitureTemplate, subscribeCustomFurnitureLibrary
+} from '../core/furniture-library';
+import {
+  ParsedFurnitureSvg, parseFurnitureLibraryJson, parseFurnitureSvg, serializeFurnitureLibraryJson
+} from '../core/furniture-svg-importer';
+import { triggerDownload } from '../core/image-utils';
 import { entityDomain } from '../core/project-model';
+import { CustomFurnitureTemplate, FURNITURE_CATEGORIES, FurnitureCategory } from '../core/types';
 import { LANGUAGE_CHANGED_KEY, LocalizeController, formatNumber, getLanguage, localize } from '../i18n';
 import { localizeCount } from '../i18n/locales/ui';
 import { applyColorScheme, uiThemeStyles } from '../styles/theme.styles';
@@ -131,6 +140,7 @@ function isActiveState(entityId: string, stateObj: { state?: unknown } | undefin
 const PAGE_SIZE = 200;
 const ALL_AREAS = '';
 const ALL_FURNITURE = 'all';
+const CUSTOM_FURNITURE_FILTER = 'custom_svg';
 
 type DrawerTab = 'entities' | 'furniture';
 const TABS: readonly DrawerTab[] = ['entities', 'furniture'];
@@ -666,6 +676,166 @@ export class HomeArchitectEntityDrawer extends LitElement {
     .more-btn:hover {
       background: var(--dr-hover-bg);
     }
+
+    .furniture-library-bar {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px 0;
+      flex-shrink: 0;
+    }
+
+    .lib-btn {
+      flex: 1;
+      padding: 6px 8px;
+      border: 1px dashed var(--arch-ui-border);
+      border-radius: 7px;
+      background: var(--dr-item-bg);
+      color: var(--dr-accent-ink);
+      font: inherit;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lib-btn:hover {
+      background: var(--dr-hover-bg);
+      border-color: var(--arch-ui-accent);
+    }
+
+    .lib-btn-secondary {
+      flex: 0 0 auto;
+      border-style: solid;
+      color: var(--arch-ui-text-muted);
+    }
+
+    .lib-notice {
+      margin: 6px 12px 0;
+      padding: 6px 9px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      background: var(--dr-accent-soft);
+      color: var(--dr-accent-ink);
+    }
+
+    .lib-notice.error {
+      background: color-mix(in srgb, #ef4444 16%, transparent);
+      color: #f87171;
+    }
+
+    .svg-import-card {
+      margin: 8px 12px 0;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--arch-ui-border);
+      background: var(--dr-item-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .svg-import-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--arch-ui-text);
+    }
+
+    .svg-import-preview {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 6px;
+      border-radius: 6px;
+      background: var(--arch-ui-surface);
+      border: 1px solid var(--arch-ui-border);
+    }
+
+    .svg-import-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .svg-import-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.68rem;
+      color: var(--arch-ui-text-muted);
+    }
+
+    .svg-import-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .svg-import-field input,
+    .svg-import-field select {
+      padding: 4px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--arch-ui-border);
+      background: var(--arch-ui-surface);
+      color: var(--arch-ui-text);
+      font: inherit;
+      font-size: 0.74rem;
+    }
+
+    .svg-import-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .svg-import-actions button {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--arch-ui-border);
+      background: var(--arch-ui-surface);
+      color: var(--arch-ui-text);
+      font: inherit;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .svg-import-actions button.primary {
+      background: var(--arch-ui-accent);
+      border-color: var(--arch-ui-accent);
+      color: #fff;
+    }
+
+    .furniture-card {
+      position: relative;
+    }
+
+    .furniture-card-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--arch-ui-surface) 85%, transparent);
+      color: var(--arch-ui-text-muted);
+      font-size: 0.72rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .furniture-card-remove:hover {
+      background: #ef4444;
+      color: #fff;
+    }
   `];
 
   @property({ type: Object })
@@ -704,8 +874,39 @@ export class HomeArchitectEntityDrawer extends LitElement {
   @state()
   private visibleLimit: number = PAGE_SIZE;
 
+  @state()
+  private customLibrary: readonly CustomFurnitureTemplate[] = getCustomFurnitureLibrary();
+
+  @state()
+  private pendingSvgImport: {
+    parsed: ParsedFurnitureSvg;
+    name: string;
+    category: FurnitureCategory;
+    width: number;
+    length: number;
+  } | null = null;
+
+  @state()
+  private importNotice: { text: string; isError: boolean } | null = null;
+
+  private unsubscribeLibrary: (() => void) | null = null;
+
   /** Re-rendu au changement de langue (voir shouldUpdate). */
   private readonly i18n = new LocalizeController(this);
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.customLibrary = getCustomFurnitureLibrary();
+    this.unsubscribeLibrary = subscribeCustomFurnitureLibrary(() => {
+      this.customLibrary = getCustomFurnitureLibrary();
+    });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.unsubscribeLibrary?.();
+    this.unsubscribeLibrary = null;
+  }
 
   // Index des entités : reconstruit seulement si l'ensemble des entity_id, leurs noms ou les registres changent.
   private rowsSource: { states: unknown; entities: unknown; devices: unknown } | null = null;
@@ -1052,24 +1253,277 @@ export class HomeArchitectEntityDrawer extends LitElement {
     `;
   }
 
-  private renderFurnitureTab() {
-    let furniture = FURNITURE_CATALOG;
-    if (this.furnitureCategory !== ALL_FURNITURE) {
-      furniture = furniture.filter(f => f.category === this.furnitureCategory);
+  private triggerFurnitureFilePicker() {
+    const input = this.renderRoot.querySelector<HTMLInputElement>('#furniture-svg-file-input');
+    if (input) {
+      input.value = '';
+      input.click();
     }
+  }
+
+  private async handleFurnitureFilesSelected(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const files = input.files ? Array.from(input.files) : [];
+    if (files.length === 0) return;
+
+    this.importNotice = null;
+    this.pendingSvgImport = null;
+
+    if (files.length === 1 && files[0].name.toLowerCase().endsWith('.svg')) {
+      try {
+        const text = await files[0].text();
+        const parsed = parseFurnitureSvg(text, files[0].name);
+        this.pendingSvgImport = {
+          parsed,
+          name: parsed.suggestedName,
+          category: 'other',
+          width: parsed.suggestedWidth,
+          length: parsed.suggestedLength
+        };
+      } catch (err) {
+        this.importNotice = {
+          text: err instanceof Error ? err.message : 'Erreur import SVG',
+          isError: true
+        };
+      }
+      return;
+    }
+
+    let importedCount = 0;
+    let lastError = '';
+    for (const file of files) {
+      try {
+        const text = await file.text();
+        if (file.name.toLowerCase().endsWith('.json')) {
+          const templates = parseFurnitureLibraryJson(text);
+          importedCount += importCustomFurnitureTemplates(templates);
+        } else if (file.name.toLowerCase().endsWith('.svg')) {
+          const parsed = parseFurnitureSvg(text, file.name);
+          addCustomFurnitureTemplate({
+            name: parsed.suggestedName,
+            category: 'other',
+            width: parsed.suggestedWidth,
+            length: parsed.suggestedLength,
+            customSvg: parsed.customSvg
+          });
+          importedCount++;
+        }
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : 'Erreur import';
+      }
+    }
+
+    if (importedCount > 0) {
+      this.furnitureCategory = CUSTOM_FURNITURE_FILTER;
+      this.importNotice = {
+        text: localizeCount('ui.drawer.import_svg_added', importedCount),
+        isError: false
+      };
+    } else if (lastError) {
+      this.importNotice = { text: lastError, isError: true };
+    }
+  }
+
+  private confirmPendingSvgImport(e: Event) {
+    e.preventDefault();
+    const pending = this.pendingSvgImport;
+    if (!pending) return;
+    try {
+      addCustomFurnitureTemplate({
+        name: pending.name || pending.parsed.suggestedName,
+        category: pending.category,
+        width: pending.width,
+        length: pending.length,
+        customSvg: pending.parsed.customSvg
+      });
+      this.pendingSvgImport = null;
+      this.furnitureCategory = CUSTOM_FURNITURE_FILTER;
+      this.importNotice = {
+        text: localizeCount('ui.drawer.import_svg_added', 1),
+        isError: false
+      };
+    } catch (err) {
+      this.importNotice = {
+        text: err instanceof Error ? err.message : 'Erreur import SVG',
+        isError: true
+      };
+    }
+  }
+
+  private exportCustomLibrary() {
+    if (this.customLibrary.length === 0) return;
+    const json = serializeFurnitureLibraryJson(this.customLibrary, 'Home Architect Custom Furniture');
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    triggerDownload(blob, 'home-architect-furniture-library.json');
+  }
+
+  private removeCustomItem(e: Event, type: string) {
+    e.stopPropagation();
+    removeCustomFurnitureTemplate(type);
+    if (this.furnitureCategory === CUSTOM_FURNITURE_FILTER && this.customLibrary.length === 0) {
+      this.furnitureCategory = ALL_FURNITURE;
+    }
+  }
+
+  private customPreviewPpm(item: CustomFurnitureTemplate): number {
+    const halfWidth = Math.max(item.width / 2, 0.01);
+    const halfLength = Math.max(item.length / 2, 0.01);
+    return Math.min(
+      PREVIEW_MAX_PIXELS_PER_METER,
+      (PREVIEW_WIDTH / 2 - PREVIEW_MARGIN) / halfWidth,
+      (PREVIEW_HEIGHT / 2 - PREVIEW_MARGIN) / halfLength
+    );
+  }
+
+  private renderFurnitureTab() {
+    const customItems = this.customLibrary;
+    type UnifiedFurnitureItem =
+      | { isCustom: false; tpl: FurnitureCatalogTemplate }
+      | { isCustom: true; tpl: CustomFurnitureTemplate };
+
+    let items: UnifiedFurnitureItem[] = [
+      ...customItems.map(tpl => ({ isCustom: true as const, tpl })),
+      ...FURNITURE_CATALOG.map(tpl => ({ isCustom: false as const, tpl }))
+    ];
+
+    if (this.furnitureCategory === CUSTOM_FURNITURE_FILTER) {
+      items = items.filter(entry => entry.isCustom);
+    } else if (this.furnitureCategory !== ALL_FURNITURE) {
+      items = items.filter(entry => entry.tpl.category === this.furnitureCategory);
+    }
+
     const terms = normalizeSearch(this.furnitureSearch.trim()).split(/\s+/).filter(Boolean);
     if (terms.length > 0) {
-      furniture = furniture.filter(f => {
-        const text = furnitureSearchText(f);
+      items = items.filter(entry => {
+        const text = entry.isCustom
+          ? normalizeSearch(`${entry.tpl.name} ${furnitureCategoryLabel(entry.tpl.category)} svg`)
+          : furnitureSearchText(entry.tpl);
         return terms.every(t => text.includes(t));
       });
     }
+
     const filters: ReadonlyArray<{ id: string; label: string }> = [
       { id: ALL_FURNITURE, label: localize('ui.drawer.filter.all') },
+      ...(customItems.length > 0 ? [{ id: CUSTOM_FURNITURE_FILTER, label: localize('ui.drawer.filter.custom_svg') }] : []),
       ...FURNITURE_FILTER_CATEGORIES.map(cat => ({ id: cat, label: furnitureCategoryLabel(cat) })),
     ];
 
+    const pending = this.pendingSvgImport;
+
     return html`
+      <div class="furniture-library-bar">
+        <input
+          id="furniture-svg-file-input"
+          type="file"
+          accept=".svg,.json,image/svg+xml,application/json"
+          multiple
+          hidden
+          @change=${this.handleFurnitureFilesSelected}
+        />
+        <button type="button" class="lib-btn" @click=${this.triggerFurnitureFilePicker}>
+          ${localize('ui.drawer.import_svg_btn')}
+        </button>
+        ${customItems.length > 0 ? html`
+          <button type="button" class="lib-btn lib-btn-secondary" @click=${this.exportCustomLibrary}>
+            ${localize('ui.drawer.export_library_btn')}
+          </button>
+        ` : nothing}
+      </div>
+
+      ${this.importNotice ? html`
+        <div class="lib-notice ${this.importNotice.isError ? 'error' : ''}" role="status">
+          ${this.importNotice.text}
+        </div>
+      ` : nothing}
+
+      ${pending ? html`
+        <form class="svg-import-card" @submit=${this.confirmPendingSvgImport}>
+          <div class="svg-import-header">
+            <span>${localize('ui.drawer.import_svg_title')}</span>
+          </div>
+          <div class="svg-import-preview">
+            <svg
+              width=${PREVIEW_WIDTH}
+              height=${PREVIEW_HEIGHT}
+              viewBox="${-PREVIEW_WIDTH / 2} ${-PREVIEW_HEIGHT / 2} ${PREVIEW_WIDTH} ${PREVIEW_HEIGHT}"
+              aria-hidden="true"
+            >${renderFurnitureSymbol({
+              type: 'preview',
+              width: pending.width,
+              length: pending.length,
+              customSvg: pending.parsed.customSvg
+            }, {
+              pixelsPerMeter: Math.min(
+                PREVIEW_MAX_PIXELS_PER_METER,
+                (PREVIEW_WIDTH / 2 - PREVIEW_MARGIN) / Math.max(pending.width / 2, 0.01),
+                (PREVIEW_HEIGHT / 2 - PREVIEW_MARGIN) / Math.max(pending.length / 2, 0.01)
+              )
+            })}</svg>
+          </div>
+          <div class="svg-import-fields">
+            <label class="svg-import-field full">
+              <span>${localize('ui.drawer.import_svg_name')}</span>
+              <input
+                type="text"
+                required
+                maxlength="80"
+                .value=${pending.name}
+                @input=${(e: Event) => this.pendingSvgImport = { ...pending, name: (e.target as HTMLInputElement).value }}
+              />
+            </label>
+            <label class="svg-import-field full">
+              <span>${localize('ui.drawer.import_svg_category')}</span>
+              <select
+                .value=${pending.category}
+                @change=${(e: Event) => this.pendingSvgImport = { ...pending, category: (e.target as HTMLSelectElement).value as FurnitureCategory }}
+              >
+                ${FURNITURE_CATEGORIES.map(cat => html`
+                  <option value=${cat} ?selected=${pending.category === cat}>${furnitureCategoryLabel(cat)}</option>
+                `)}
+              </select>
+            </label>
+            <label class="svg-import-field">
+              <span>${localize('ui.drawer.import_svg_width')}</span>
+              <input
+                type="number"
+                step="0.05"
+                min="0.1"
+                max="20"
+                required
+                .value=${String(pending.width)}
+                @input=${(e: Event) => {
+                  const val = Number((e.target as HTMLInputElement).value);
+                  if (Number.isFinite(val) && val > 0) this.pendingSvgImport = { ...pending, width: val };
+                }}
+              />
+            </label>
+            <label class="svg-import-field">
+              <span>${localize('ui.drawer.import_svg_length')}</span>
+              <input
+                type="number"
+                step="0.05"
+                min="0.1"
+                max="20"
+                required
+                .value=${String(pending.length)}
+                @input=${(e: Event) => {
+                  const val = Number((e.target as HTMLInputElement).value);
+                  if (Number.isFinite(val) && val > 0) this.pendingSvgImport = { ...pending, length: val };
+                }}
+              />
+            </label>
+          </div>
+          <div class="svg-import-actions">
+            <button type="button" @click=${() => this.pendingSvgImport = null}>
+              ${localize('ui.drawer.import_svg_cancel')}
+            </button>
+            <button type="submit" class="primary">
+              ${localize('ui.drawer.import_svg_add')}
+            </button>
+          </div>
+        </form>
+      ` : nothing}
+
       <div class="search-section">
         <div class="search-input-wrapper">
           <input
@@ -1095,12 +1549,17 @@ export class HomeArchitectEntityDrawer extends LitElement {
       </div>
 
       <div class="furniture-grid">
-        ${furniture.length === 0 ? html`
+        ${items.length === 0 ? html`
           <div class="empty-message" role="status" style="grid-column: 1 / -1;">${localize('ui.drawer.no_furniture')}</div>
-        ` : furniture.map(item => {
-          const payload = this.furniturePayload(item);
-          const name = furnitureTemplateName(item.type);
-          const dimensions = furnitureDimensions(item);
+        ` : items.map(entry => {
+          const item = entry.tpl;
+          const payload: DrawerItemPayload = { kind: 'furniture', furnitureType: item.type };
+          const name = entry.isCustom ? item.name : furnitureTemplateName(item.type);
+          const fmt = (v: number) => formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const dimensions = localize('ui.drawer.dimensions', { width: fmt(item.width), length: fmt(item.length) });
+          const ppm = entry.isCustom
+            ? this.customPreviewPpm(item)
+            : (PREVIEW_PIXELS_PER_METER.get(item.type) ?? PREVIEW_MAX_PIXELS_PER_METER);
           return html`
             <div
               class="furniture-card"
@@ -1113,14 +1572,28 @@ export class HomeArchitectEntityDrawer extends LitElement {
               @keydown=${(e: KeyboardEvent) => this.handleItemKeyDown(e, payload)}
               title=${localize('ui.drawer.drag_furniture_tooltip', { dimensions })}
             >
-              <span class="furniture-card-icon" aria-hidden="true">${item.icon}</span>
+              ${entry.isCustom ? html`
+                <button
+                  type="button"
+                  class="furniture-card-remove"
+                  aria-label=${localize('ui.drawer.remove_custom_furniture', { name })}
+                  title=${localize('ui.drawer.remove_custom_furniture', { name })}
+                  @click=${(e: Event) => this.removeCustomItem(e, item.type)}
+                >×</button>
+              ` : nothing}
+              <span class="furniture-card-icon" aria-hidden="true">${item.icon ?? '🧩'}</span>
               <svg
                 class="furniture-card-preview"
                 width=${PREVIEW_WIDTH}
                 height=${PREVIEW_HEIGHT}
                 viewBox="${-PREVIEW_WIDTH / 2} ${-PREVIEW_HEIGHT / 2} ${PREVIEW_WIDTH} ${PREVIEW_HEIGHT}"
                 aria-hidden="true"
-              >${renderFurnitureSymbol({ type: item.type }, { pixelsPerMeter: PREVIEW_PIXELS_PER_METER.get(item.type) ?? PREVIEW_MAX_PIXELS_PER_METER })}</svg>
+              >${renderFurnitureSymbol(
+                entry.isCustom
+                  ? { type: item.type, width: item.width, length: item.length, customSvg: item.customSvg }
+                  : { type: item.type },
+                { pixelsPerMeter: ppm }
+              )}</svg>
               <span class="furniture-card-name">${name}</span>
               <span class="furniture-card-dim">${dimensions}</span>
             </div>
@@ -1181,7 +1654,7 @@ export class HomeArchitectEntityDrawer extends LitElement {
 
       <div class="drawer-tabs" role="tablist" aria-label=${localize('ui.drawer.tabs')} @keydown=${this.handleTabKeyDown}>
         ${this.renderTab('entities', '⚡', entityCount)}
-        ${this.renderTab('furniture', '🛋️', FURNITURE_CATALOG.length)}
+        ${this.renderTab('furniture', '🛋️', FURNITURE_CATALOG.length + this.customLibrary.length)}
       </div>
 
       <div class="tab-panel" id=${TAB_PANEL_ID} role="tabpanel" aria-labelledby="drawer-tab-${this.activeTab}">
