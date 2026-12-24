@@ -182,12 +182,6 @@ function furnitureSearchText(item: FurnitureCatalogTemplate): string {
   return texts.get(item.type) ?? '';
 }
 
-/** Dimensions d'un meuble (« 2,10 × 0,90 m »). */
-function furnitureDimensions(item: FurnitureCatalogTemplate): string {
-  const fmt = (v: number) => formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return localize('ui.drawer.dimensions', { width: fmt(item.width), length: fmt(item.length) });
-}
-
 /**
  * Aperçu du symbole (vue de dessus, tel qu'il sera dessiné sur le plan) : cadre fixe en pixels, à
  * 48 px/m au plus pour garder les tailles relatives des meubles, réduit si le meuble n'y tient pas.

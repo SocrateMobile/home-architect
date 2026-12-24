@@ -174,8 +174,8 @@ export function parseFurnitureSvg(svgText: string, filename?: string): ParsedFur
   }
   const { width, height } = customSvg.viewBox;
   const ratio = width / height;
-  let suggestedWidth = DEFAULT_MAJOR_DIMENSION_M;
-  let suggestedLength = DEFAULT_MAJOR_DIMENSION_M;
+  let suggestedWidth: number;
+  let suggestedLength: number;
   if (ratio >= 1) {
     suggestedWidth = DEFAULT_MAJOR_DIMENSION_M;
     suggestedLength = roundDim(DEFAULT_MAJOR_DIMENSION_M / ratio);
