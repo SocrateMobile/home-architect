@@ -490,7 +490,7 @@ describe('view3d / état des entités', () => {
     expect(day.isNight).toBe(false);
     expect(day.intensity).toBeGreaterThan(1.2);
     expect(day.color).toEqual(rgba(255, 255, 255));
-    expect(day.dirZ).toBeLessThan(0); // Orienté vers le nord
+    expect(day.dirZ).toBeGreaterThan(0); // Soleil au sud : bas du plan (z positif)
 
     // 2. Aube / Crépuscule : soleil rasant à 4° (teintes chaudes dorées)
     const sunsetHass = hassWith({
@@ -525,10 +525,28 @@ describe('view3d / état des entités', () => {
 
     // 6. Prise en compte de l'orientation du plan (northAngleDeg)
     // Azimut réel 180° (Sud). Si le plan a son Nord pivoté de 90° (Est à l'écran),
-    // l'azimut relatif du soleil devient 180 - 90 = 90° (Est du plan).
+    // le sud est à gauche : l'azimut du soleil sur le plan devient 180 + 90 = 270°.
     const rotatedDay = calculateSunLighting(dayHass, false, 90);
     expect(rotatedDay.isNight).toBe(false);
-    expect(rotatedDay.dirX).toBeGreaterThan(0); // Vient de l'est relatif (azimut 90°)
+    expect(rotatedDay.dirX).toBeLessThan(0); // Vient de la gauche du plan
+  });
+
+  // Direction du soleil sur le plan : x vers la droite, z vers le bas (0° = haut du plan, sens horaire, comme la boussole).
+  it.each([
+    ['nord en haut', 0, { morning: [1, 0], noon: [0, 1], evening: [-1, 0] }],
+    ['nord à droite', 90, { morning: [0, 1], noon: [-1, 0], evening: [0, -1] }],
+    ['nord en bas', 180, { morning: [-1, 0], noon: [0, -1], evening: [1, 0] }],
+    ['nord à gauche', 270, { morning: [0, -1], noon: [1, 0], evening: [0, 1] }],
+  ] as const)('soleil du bon côté du plan : %s', (_name, north, expected) => {
+    for (const [moment, azimuth] of [['morning', 90], ['noon', 180], ['evening', 270]] as const) {
+      const sun = calculateSunLighting(hassWith({
+        'sun.sun': st('sun.sun', 'above_horizon', { elevation: 30, azimuth })
+      }), 'auto', north);
+      const flat = Math.hypot(sun.dirX, sun.dirZ);
+      expect(sun.dirX / flat).toBeCloseTo(expected[moment][0], 6);
+      expect(sun.dirZ / flat).toBeCloseTo(expected[moment][1], 6);
+      expect(sun.dirY).toBeGreaterThan(0);
+    }
   });
 });
 

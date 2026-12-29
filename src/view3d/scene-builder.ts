@@ -708,11 +708,11 @@ export function calculateSunLighting(
   const elevRad = (elevation * Math.PI) / 180;
   // Azimuth en géodésie : 0° = Nord, 90° = Est, 180° = Sud, 270° = Ouest.
   // Dans le repère plan (x: Est / droite, z: Sud / bas), ajusté selon l'orientation du Nord du plan :
-  const relAzimuth = ((azimuth - (northAngleDeg || 0)) % 360 + 360) % 360;
+  const relAzimuth = ((azimuth + (northAngleDeg || 0)) % 360 + 360) % 360;
   const azRad = (relAzimuth * Math.PI) / 180;
   const dirX = Math.sin(azRad) * Math.cos(Math.max(0.08, elevRad));
   const dirY = Math.sin(Math.max(0.08, elevRad));
-  const dirZ = Math.cos(azRad) * Math.cos(Math.max(0.08, elevRad));
+  const dirZ = -Math.cos(azRad) * Math.cos(Math.max(0.08, elevRad));
 
   const isNight = elevation <= -0.8;
 
